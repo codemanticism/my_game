@@ -1,0 +1,340 @@
+<html>
+<body style="text-align: center; background-color: darkBlue; color: white">
+<img src='https://i.ibb.co/13L44Rs/image.png'>
+<div id="game">
+<div id="cpu"></div>
+<h3 id="cpu_health">HP: 100</h3>
+<img id="stack" width="200" height="200">
+<img id="other_stack" width="200" height="200">
+<div id="player"></div>  
+<h3 id="player_health">HP: 100</h3>
+</div>
+<div id="leaderboard">
+<input id="leaderboard_input" placeholder=" Put name here. "></input>
+<button onclick="name_put_on_the_leaderboard()">OK</button>
+<br>
+<div style='text-align: left; font-family: Consolas, "Courier New", monospace;' id="leaderboard_text" readonly>
+
+</div>
+</div>
+<br>
+<img id="defeat" hidden src="https://i.ibb.co/HpPCx8pT/c19713672874783eea26e06c4d343359.png">
+<img id="victory" hidden src="https://i.ibb.co/1Y480JLL/9739ce2fefdbc1d4a44a6c00437d6d8d.png">
+<video hidden id="audio1" controls="" autoplay="" name="media"><source src="https://ia601006.us.archive.org/2/items/card-place-1/card-place-1.ogg?cnt=0" type="application/ogg"></video>
+<video hidden id="audio2" controls="" autoplay="" name="media"><source src="https://ia801008.us.archive.org/16/items/card-place-2/card-place-2.ogg?cnt=0" type="application/ogg"></video>
+<script>
+const pokemon_photos = ['https://i.ibb.co/d4QFdL8N/carta-c-rebro.png', 'https://i.ibb.co/FLSTWKvc/carta-cora-o.png', 'https://i.ibb.co/bgjL1fxc/carta-pulm-es.png', 'https://i.ibb.co/R4jr45NG/carta-est-mago.png', 'https://i.ibb.co/C5vSV375/carta-pele.png', 'https://i.ibb.co/SXJBpSL7/carta-rins.png'];
+const pokemon_strength = [3, 2, 1, 3, 1, 2];
+let cpu_hand = [];
+let player_hand = [];
+let cpu_length = 7;
+let player_length = 7;
+const original_time = Date.now(); 
+let is_players_turn = true;
+let player_health = 100;
+let boost_yes_player = false;
+let boost_yes_cpu = false;
+let cpu_health = 100;
+let cancel_cpu_turn = 0;
+let disable_number_three = 0;
+let how_many_to_go = 0;
+let fire_immunity_other_party = false;
+document.getElementById("audio1").playbackRate = 1;
+document.getElementById("audio2").playbackRate = 0.5;
+let descriptions = [['Psíquico', 'O centro de comando do corpo humano, controla emoções, movimentos e pensamentos.', 'Escuridão (Dark) – vulnerável a traumas psicológicos e estresse.', 'Psíquico – aguenta bem estímulos mentais comuns.', 'Impulso Elétrico (30 dano) – Envia sinais rápidos para todo o corpo.', 'Neuroplasticidade – Troque esta carta por outra do seu baralho e cure 20 HP.'], ['Lutador (Fighting)', 'Bate cerca de 100 mil vezes por dia para bombear o sangue.', 'Elétrico ⚡ – pode ser afetado por choques (como a parada cardíaca).', 'Água 💧 – se adapta bem a mudanças de pressão e fluídos.', 'Pulso Cardíaco (40 dano) – Distribui oxigênio com força!', 'Aumento de Pressão – Aumenta o dano do próximo ataque em +20.'], ['Voador (Flying) + Água', 'Capturam oxigênio e eliminam gás carbônico.', 'Veneno (Poison) – fumaça, poluentes e toxinas afetam muito.', 'Planta (Grass) – o oxigênio gerado por plantas ajuda no funcionamento.', 'Inspiração Forçada (30 dano) – Ataque com ar comprimido.', 'Oxigenação Celular – Cura 10 HP de todos os seus órgãos ativos.'], ['Veneno (Poison) + Fogo (Fire) 🧪🔥', 'Produz ácidos potentes para digerir os alimentos.', 'Planta (Grass) – vegetais difíceis de digerir.', 'Aço (Steel) – resiste bem a materiais fortes e alimentos pesados.', 'Suco Gástrico (35 dano) – Queima com ácido estomacal!', 'Digestão Acelerada – Você pode usar dois ataques por rodada, mas perde 10 HP.'], ['Terra (Ground) ou Rocha (Rock) 🌍🪨', 'Protege todo o corpo contra agressões externas.', 'Fogo (Fire) – queimaduras danificam a proteção.', ' Voador (Flying) e Planta (Grass) – protege bem de agressões leves e ambientais.', 'Barreira Protetora (20 dano) – Reduz o dano do próximo ataque em 30.', 'Controle Térmico – Imuniza contra ataques do tipo Fogo por 1 rodada.'], ['Água 💧', 'Filtram o sangue e eliminam toxinas pela urina.', 'Elétrico ⚡ – correntes elétricas podem afetar o funcionamento.', 'Veneno (Poison) – são especializados em remover toxinas.', 'Filtragem Rápida (30 dano) – Remove toxinas do adversário (retira efeitos bônus).', 'Homeostase – Cura 20 HP de si mesmo.']];
+function leaderboard(){
+    const names = getCookie('leaderboard_names').split(',');
+    const numbers = getCookie('leaderboard_numbers').split(',');
+    const string_array = [];
+    for(let i = 0; i < Math.min(5, names.length, numbers.length); i++){
+        string_array.push(names[i]);
+        for(let j = 0; j < (20 - names[i].length); j++){
+            string_array.push('*');
+        }
+        string_array.push(numbers[i]);
+        string_array.push('<br>');
+    }
+    document.getElementById('leaderboard_text').innerHTML = string_array.join('');
+}
+function name_put_on_the_leaderboard(){
+    const names = getCookie('leaderboard_names').split(',');
+    const numbers = getCookie('leaderboard_numbers').split(',');
+    const leaderboard_input = document.getElementById('leaderboard_input').value;
+    const string_array = [];
+    let new_names = [];
+    let new_numbers = [];
+    let where_the_number_starts_being_bigger_than_all_the_ones_below = 0;
+    let boolean = true;
+    let i = 0;
+    for(let counter = 0; counter < 5; counter++){
+        if( boolean && ( player_health > numbers[i] ) ){
+            new_names.push(leaderboard_input);
+            new_numbers.push( player_health );
+            where_the_number_starts_being_bigger_than_all_the_ones_below = i;
+            boolean = false;
+            string_array.push(leaderboard_input);
+            for(let j = 0; j < (20 - leaderboard_input.length); j++){
+                string_array.push('*');
+            }
+            string_array.push(player_health);
+            string_array.push('<br>');
+            i--;
+            if(i == -1){
+                break;
+            }
+        }
+        if( i < names.length ){
+            new_names.push(names[i]);
+            new_numbers.push( 0 );
+            string_array.push(names[i]);
+            for(let j = 0; j < (20 - names[i].length); j++){
+                string_array.push('*');
+            }
+            string_array.push(numbers[i]);
+            string_array.push('<br>');
+            i++;
+        }
+    }
+    document.getElementById('leaderboard_text').innerHTML = string_array.join('');
+    debugger;
+    document.cookie = 'leaderboard_names=' + encodeURIComponent(new_names.join(',')) +
+  '; path=/; max-age=31536000';
+    document.cookie = 'leaderboard_numbers=' + encodeURIComponent(new_names.join(',')) +
+  '; path=/; max-age=31536000';
+}
+function getCookie(cname) {
+  let name = cname + "=";
+  let decodedCookie = decodeURIComponent(document.cookie);
+  let ca = decodedCookie.split(';');
+  for(let i = 0; i <ca.length; i++) {
+    let c = ca[i];
+    while (c.charAt(0) == ' ') {
+      c = c.substring(1);
+    }
+    if (c.indexOf(name) == 0) {
+      return c.substring(name.length, c.length);
+    }
+  }
+  return "";
+}
+function defeat(){
+    document.getElementById("game").hidden = true;
+    document.getElementById("defeat").hidden = false;
+}
+function victory(){
+    document.getElementById("game").hidden = true;
+    document.getElementById("victory").hidden = false;
+    leaderboard();
+}
+function check(){
+    if((cpu_health > 0)&&(player_health > 0)){
+        if((player_length == 0)||(cpu_hand == 0)){
+            if(player_health > cpu_health){
+                victory();
+                return true;
+            }else if(player_health == cpu_health){
+                if(player_length < cpu_length){
+                    victory();
+                    return true;
+                }else{
+                    defeat();
+                    return true;
+                }
+            }else{
+                defeat();
+                return true;
+            }
+        }
+    }
+    return false;
+}
+function damage(number, player_did_it){
+    if(player_did_it){
+        cpu_health -= number;
+        document.getElementById("cpu_health").innerText = "HP: " + cpu_health;
+        if(cpu_health <= 0){
+            victory();
+            return true;
+        }
+    }else{
+        player_health -= number;
+        document.getElementById("player_health").innerText = "HP: " + player_health;
+        if(player_health <= 0){
+            defeat();
+            return true;
+        }
+    }
+    return check();
+}
+for(let counter = 0; counter < 7; counter++){
+    let number = Math.floor(Math.random() * pokemon_photos.length);
+    if(number == 7){
+        number = 6;
+    }
+    cpu_hand.push(number);
+}    //
+function attack(number, player_did_it){
+    if(player_did_it){
+        console.log("Player");
+        document.getElementById("audio1").play();
+    }else{
+        console.log("CPU");
+        document.getElementById("audio2").play();
+    }
+    if((boost_yes_cpu && (!player_did_it)) || (boost_yes_player && (player_did_it))){
+        if(damage(20, player_did_it)){
+            return true;
+        }
+        boost_yes = false;
+    }
+    const boolean = Math.random() > 0.5;
+    if(player_did_it == false){
+        alert( 'Pokémon do oponente usou o seguinte ataque:\n' + descriptions[number][5 - Number(boolean)] );
+    }else{
+        alert( 'Seu pokémon usou o seguinte ataque:\n' + descriptions[number][5 - Number(boolean)] );
+    }
+    switch(number){
+        case 0: //cérebro
+            if(boolean){
+                if(damage(30, player_did_it)){
+                    return true;
+                }
+            }else{
+                if(damage(-20, false == player_did_it)){
+                    return true;
+                }
+                if(player_did_it == false){
+                   how_many_to_go += 1;
+                }else{
+                    cancel_cpu_turn += 1;
+                }
+            }
+            break;
+        case 1: //coração
+            if(boolean){
+                if(damage(40, player_did_it)){
+                    return true;
+                }
+            }else{
+                if(player_did_it){
+                    boost_yes_player = true;
+                }else{
+                    boost_yes_cpu = true;
+                }
+            }
+            break;
+        case 2: //pulmões
+            if(boolean){
+                if(damage(30, player_did_it)){
+                    return true;
+                }
+            }else{
+                if( damage(-10, false == player_did_it) ){
+                    return true;
+                }
+            }
+            break;
+        case 3: //estômago
+            if(fire_immunity_other_party == false){
+                if(boolean){
+                    if(damage(35, player_did_it)){
+                        return true;
+                    }
+                }else{
+                    if(player_did_it == false){
+                        how_many_to_go += 2;
+                    }else{
+                        cancel_cpu_turn += 2;
+                    }
+                    if(damage(10, false == player_did_it)){
+                        return true;
+                    }
+                }
+            }
+            break;
+        case 4: //pele
+            if(boolean){
+                if(damage(20, player_did_it)){
+                    return true;
+                }
+            }else{
+                fire_immunity_other_party = true;
+            }
+            break;
+        case 5: //rins
+            if(boolean){
+                if(damage(30, player_did_it)){
+                    return true;
+                }
+            }else{
+                if(damage(-20, player_did_it == false)){
+                    return true;
+                }
+            }
+            break;
+    }
+    alert('A vez da CPU será cancelada esse número de vezes: ' + cancel_cpu_turn + '.');
+    fire_immunity_other_party = false;
+    check();
+}
+function cpu_turn(){
+    is_players_turn = false;
+    let largest_damage = 0;
+    let largest_damage_index = 0;
+    let i = 0;
+    for(; i < 7; i++){
+        if(cpu_hand[i] != undefined){
+            if(pokemon_strength[cpu_hand[i]] > largest_damage){
+                if(cpu_hand[largest_damage_index] == 3){
+                    continue;
+                }
+                largest_damage = pokemon_strength[cpu_hand[i]];
+                largest_damage_index = i;
+            }
+        }
+    }
+    document.getElementById(`stack`).src = pokemon_photos[cpu_hand[largest_damage_index]];
+    document.getElementById(`stack`).onmouseover = "const list = descriptions[' " + cpu_hand[largest_damage_index] + " '];let text = `Nome: ` + list[0] + `<br>O que faz: ` + list[1] + `<br>Fraqueza: ` + list[2] + `<br>Resistencia: ` + list[3]; for(let i = 0; i < (list.length - 4); i++){text += `<br>Ataque ` + (i + 1\) + `: ` + list[4 + i]}; document.getElementById(`description`).innerHTML = text";
+    cpu_length--;
+    is_players_turn = true;
+    if(attack(cpu_hand[largest_damage_index], false)){
+        return;
+    }
+    cpu_hand[largest_damage_index] = undefined;
+    if(how_many_to_go){
+        how_many_to_go--;
+        cpu_turn();
+    }
+}
+function handle_it(object){
+    document.getElementById(`other_stack`).src=object.src;
+    player_length--;
+    document.getElementById(`other_stack`).onmouseover=object.onmouseover;
+    object.remove();
+    attack(' + number + ', true);
+    if(cancel_cpu_turn == 0){
+        cpu_turn()
+    }else{
+        cancel_cpu_turn--;
+    }
+}
+function another_handle_it(object){
+    const list = descriptions[' + number + '];
+    let text = `Nome: ` + list[0] + `<br>O que faz: ` + list[1] + `<br>Fraqueza: ` + list[2] + `<br>Resistencia: ` + list[3];
+    for(let i = 0; i < (list.length - 4); i++){
+        text += `<br>Ataque ` + (i + 1) + `: ` + list[4 + i];
+    };
+    document.getElementById(`description`).innerHTML = text;
+}
+for(let counter = 0; counter < 7; counter++){
+    let number = Math.floor(Math.random() * pokemon_photos.length);
+    if(number == 7){
+        number = 6;
+    }
+    player_hand.push(number);
+    document.getElementById("player").innerHTML += '<img onclick="handle_it(this)" onhover="another_handle_it(this)" height="200" width="200" src="' + pokemon_photos[number] + '">';
+
+}
+</script>
+</body>
+</html>
